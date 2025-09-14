@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calorie Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col items-center py-10">
+
+<!-- Search Section -->
+<div class="w-full max-w-md p-6 flex flex-col items-center bg-gray-800 rounded-3xl shadow-2xl mb-6">
+    <h1 class="text-3xl font-bold mb-6 text-green-400 text-center">Calorie Tracker</h1>
+    <input id="foodInput" type="text" placeholder="Enter food name" class="p-4 rounded-xl bg-gray-700 placeholder-gray-400 w-full mb-4 focus:outline-none focus:ring-2 focus:ring-green-400 transition">
+    <input id="weightInput" type="number" placeholder="Weight in grams (optional)" class="p-4 rounded-xl bg-gray-700 placeholder-gray-400 w-full mb-4 focus:outline-none focus:ring-2 focus:ring-green-400 transition">
+    <button onclick="searchFood()" class="bg-green-500 hover:bg-green-600 p-4 rounded-xl font-bold text-gray-900 shadow-lg w-full transition transform hover:-translate-y-1">Search</button>
+</div>
+
+<!-- Results Section -->
+<div id="resultContainer" class="w-full max-w-3xl flex flex-col gap-6 hidden">
+
+    <!-- Nutrition Card -->
+    <div id="nutritionCard" class="bg-gray-700 p-6 rounded-2xl flex flex-col gap-4 shadow-lg hover:shadow-2xl transition transform hover:-translate-y-1 hidden">
+        <div class="flex items-center gap-4">
+            <i class="fas fa-fire text-red-500 text-2xl"></i>
+            <span class="font-semibold">Calories: <span id="calories">0</span> kcal</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-drumstick-bite text-yellow-400 text-2xl"></i>
+            <span class="font-semibold">Protein: <span id="protein">0</span> g</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-bread-slice text-blue-400 text-2xl"></i>
+            <span class="font-semibold">Carbs: <span id="carbs">0</span> g</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-bacon text-purple-400 text-2xl"></i>
+            <span class="font-semibold">Fat: <span id="fat">0</span> g</span>
+        </div>
+    </div>
+
+    <!-- Activity Card -->
+    <div id="activityCard" class="bg-gray-700 p-6 rounded-2xl shadow-lg hidden flex-col gap-4"></div>
+
+    <!-- History Table -->
+    <div class="bg-gray-700 p-4 rounded-2xl overflow-x-auto">
+        <h2 class="text-2xl font-bold mb-4 text-green-400 text-center">Food History</h2>
+        <table class="w-full text-gray-100 table-auto border-collapse">
+            <thead>
+            <tr class="border-b border-gray-600">
+                <th class="px-3 py-2 text-left">Food</th>
+                <th class="px-3 py-2 text-center">Calories</th>
+                <th class="px-3 py-2 text-center">Protein</th>
+                <th class="px-3 py-2 text-center">Carbs</th>
+                <th class="px-3 py-2 text-center">Fat</th>
+            </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function animateValue(id, start, end, duration) {
+      let range = end - start;
+      let current = start;
+      let increment = range / (duration / 16);
+      let obj = document.getElementById(id);
+      let step = () => {
+        current += increment;
+        if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
+          current = end;
+          obj.textContent = end.toFixed(1);
+        } else {
+          obj.textContent = current.toFixed(1);
+          requestAnimationFrame(step);
+        }
+      };
+      step();
+    }
+
+    function addToHistory(food, calories, protein, carbs, fat) {
+      const tbody = document.getElementById('historyBody');
+      const row = document.createElement('tr');
+      row.className = "border-b border-gray-600 hover:bg-gray-700 transition";
+      row.innerHTML = `
+        <td class="px-3 py-2 text-left">${food}</td>
+        <td class="px-3 py-2 text-center">${calories.toFixed(1)}</td>
+        <td class="px-3 py-2 text-center">${protein.toFixed(1)}</td>
+        <td class="px-3 py-2 text-center">${carbs.toFixed(1)}</td>
+        <td class="px-3 py-2 text-center">${fat.toFixed(1)}</td>
+    `;
+
+      tbody.prepend(row);
+    }
+
+    function updateActivities(calories) {
+  const activities = [
+    { name: 'Running (8 km/h)', burnRate: 600, icon: '🏃‍♂️' },
+    { name: 'Walking (5 km/h)', burnRate: 280, icon: '🚶' },
+    { name: 'Cycling (15 km/h)', burnRate: 500, icon: '🚴' },
+    { name: 'Swimming (moderate)', burnRate: 400, icon: '🏊' },
+    { name: 'Jump Rope', burnRate: 700, icon: '🔁' },
+  ];
+
+  const container = document.getElementById('activityCard');
+  container.innerHTML = `<h2 class="text-2xl font-bold mb-4 text-green-400 text-center">Calories Burned</h2>`; // reset
+
+  activities.forEach(act => {
+    const time = (calories / act.burnRate * 60).toFixed(1); // minutes
+    const row = document.createElement('div');
+    row.className = "flex justify-between items-center p-3 bg-gray-600 rounded-xl shadow hover:bg-gray-500 transition";
+    row.innerHTML = `<span class="flex items-center gap-2"><span>${act.icon}</span>${act.name}</span><span>${time} min</span>`;
+    container.appendChild(row);
+  });
+
+  container.classList.remove('hidden');
+}
+
+    async function searchFood() {
+      const food = document.getElementById('foodInput').value.trim();
+      const weight = parseFloat(document.getElementById('weightInput').value.trim()) || 100;
+
+      if (!food) {
+        alert('Please enter a food name!');
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://localhost:8080/calories?food=${food}`);
+        const data = await response.json();
+
+        const scale = weight / 100;
+        const calories = data.calories * scale;
+        const protein = data.protein * scale;
+        const carbs = data.carbs * scale;
+        const fat = data.fat * scale;
+
+        animateValue('calories', 0, calories, 500);
+        animateValue('protein', 0, protein, 500);
+        animateValue('carbs', 0, carbs, 500);
+        animateValue('fat', 0, fat, 500);
+
+        // Show result section
+        document.getElementById('resultContainer').classList.remove('hidden');
+        document.getElementById('nutritionCard').classList.remove('hidden');
+
+        addToHistory(food, calories, protein, carbs, fat);
+        updateActivities(calories);
+
+      } catch (err) {
+        alert('Error fetching nutrition data!');
+        console.error(err);
+      }
+    }
+</script>
+
+</body>
+</html>
